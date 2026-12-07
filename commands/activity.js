@@ -1,0 +1,3 @@
+const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { spans, stamp, peak, availability, activity, playerView } = require('../utils/statusViews');
+module.exports = { data: new SlashCommandBuilder().setName('activity').setDescription('Show observed player activity').addStringOption(o=>o.setName('period').setDescription('Time window').addChoices({name:'24 hours',value:'24h'},{name:'7 days',value:'7d'},{name:'30 days',value:'30d'})), async execute(i, ctx) { const range=i.options.getString('period')||'24h'; await i.reply({embeds:[activity(ctx.getHistory(Date.now()-spans[range]),range)]}); } };

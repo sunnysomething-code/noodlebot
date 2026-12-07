@@ -20,6 +20,7 @@ const {
   createMinecraftService,
 } = require('./services/minecraftService');
 const logCommand = require('./utils/logCommand');
+const { createAdminService } = require('./services/adminService');
 
 const client = new Client({
   intents: [
@@ -54,10 +55,12 @@ const slashCommands = [...client.commands.values()].map(command =>
 
 const dayService = createDayService(client);
 const minecraftService = createMinecraftService(client);
+const adminService = createAdminService(client, minecraftService);
 
 const commandContext = {
   ...dayService,
   ...minecraftService,
+  ...adminService,
   minecraftServerIp: MINECRAFT_SERVER_IP,
 };
 
@@ -80,9 +83,13 @@ client.once('clientReady', async () => {
   try {
     await dayService.updateChannel(false);
     await minecraftService.updateMinecraftStats();
+
   } catch (error) {
     console.error('Startup update failed:', error);
   }
+
+  minecraftService.startMonitoring();
+  adminService.startScheduler();
 
   cron.schedule(
     '0 0 * * *',
@@ -96,19 +103,14 @@ client.once('clientReady', async () => {
     { timezone: 'Australia/Brisbane' }
   );
 
-  cron.schedule('*/5 * * * *', async () => {
-    try {
-      await minecraftService.updateMinecraftStats();
-    } catch (error) {
-      console.error('Minecraft cron update failed:', error);
-    }
-  });
+
 });
 
 client.on('interactionCreate', async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  await logCommand(client, interaction);
+  // Logging must not delay Discord's three-second acknowledgement deadline.
+  void logCommand(client, interaction);
 
   const command = client.commands.get(interaction.commandName);
   if (!command) {
