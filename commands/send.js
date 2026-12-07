@@ -1,35 +1,11 @@
 const { SlashCommandBuilder } = require('discord.js');
-
-module.exports = {
-  data: new SlashCommandBuilder()
-    .setName('send')
-    .setDescription('Send a message in this channel')
-    .addStringOption(option =>
-      option
-        .setName('message')
-        .setDescription('Message to send')
-        .setRequired(true)
-    ),
-
-  ownerOnly: true,
-
-  async execute(interaction) {
-    const message = interaction.options.getString('message', true);
-
-    try {
-      await interaction.channel.send(message);
-
-      await interaction.reply({
-        content: 'Message sent!',
-        ephemeral: true,
-      });
-    } catch (error) {
-      console.error('Send failed:', error);
-
-      await interaction.reply({
-        content: 'Failed to send message.',
-        ephemeral: true,
-      });
-    }
-  },
+const {addMessageOptions,readMessage,confirm}=require('../utils/messageOptions');
+module.exports={
+ data:addMessageOptions(new SlashCommandBuilder().setName('send').setDescription('Preview and send a message or embed'),{channel:true}),
+ ownerOnly:true,
+ async execute(i){
+   const channel=i.options.getChannel('channel')||i.channel;
+   if(!channel?.isTextBased()||channel.guildId!==i.guildId)return i.reply({content:'Choose a text channel in this server.',ephemeral:true});
+   await confirm(i,readMessage(i.options),async data=>{const msg=await channel.send(data);return 'Sent: '+msg.url;});
+ }
 };
